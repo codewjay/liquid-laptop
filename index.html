@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Liquid Laptop</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: late-night studio, quiet and cinematic, one red accent.
+   IDEA: a camera dolly on a desk — scroll is the dolly track, the laptop screen is the destination.
+   PICTURE: a CSS-3D laptop on a walnut table, lit by a lamp; its screen runs a live WebGL liquid-reveal.
+   COLOUR and TYPE: near-black plum room, walnut, coral #ff5a3c accent; Syne for display, Inter Tight for UI.
+   LAYOUT: sticky full-screen stage over a tall scroll track; tuning panel docks right (bottom on phones). */
+:root{color-scheme:dark;--bg:#0d0a0c;--ink:#f3eee9;--mute:#a79c98;--coral:#ff5a3c;--cream:#f6e7d6;--panel:rgba(20,15,17,.86)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Inter Tight",system-ui,sans-serif;overflow-x:clip}
+#track{height:560vh;position:relative}
+#stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;perspective:1100px;perspective-origin:50% 50%;
+  background:radial-gradient(ellipse 70% 55% at 50% 18%,#3a2526 0%,#1a1114 45%,var(--bg) 80%)}
+#stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 50%,transparent 55%,rgba(0,0,0,.55))}
+#world{position:absolute;left:50%;top:50%;width:0;height:0;transform-style:preserve-3d;will-change:transform}
+.g{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d}
+.f{position:absolute;left:0;top:0}
+.table{background:
+   repeating-linear-gradient(90deg,rgba(0,0,0,.0) 0 38px,rgba(0,0,0,.12) 40px,rgba(255,255,255,.02) 44px,rgba(0,0,0,0) 90px),
+   linear-gradient(90deg,#3b2418,#5a3622 30%,#4a2c1c 55%,#5e3a25 80%,#3d2619);
+  -webkit-mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 35%,transparent 72%);mask-image:radial-gradient(ellipse 50% 50% at 50% 50%,#000 35%,transparent 72%)}
+.glow{background:radial-gradient(ellipse at 50% 48%,rgba(255,190,140,.22),transparent 60%)}
+.shadow{background:radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.75) 30%,transparent 68%)}
+.paper{background:linear-gradient(160deg,#ece6dc,#d8d0c4);box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.paper::before{content:"";position:absolute;inset:26px 22px;background:repeating-linear-gradient(#0000 0 21px,rgba(60,80,120,.25) 22px)}
+.pen{background:linear-gradient(90deg,#111 0 82%,#c8b48a 82% 86%,#111 86%);border-radius:5px}
+.alu{background:linear-gradient(180deg,#45454c,#2a2a30)}
+.top{background:linear-gradient(180deg,#38383f,#2b2b31 60%,#26262b)}
+.kb{position:absolute;left:48px;top:34px;width:544px;height:200px;border-radius:6px;background:
+   linear-gradient(90deg,transparent 0 calc(100% - 2px),#1a1a1e 0) 0 0/34px 100%,
+   linear-gradient(180deg,transparent 0 calc(100% - 3px),#1a1a1e 0) 0 0/100% 33.4px,#111114;box-shadow:inset 0 0 0 4px #1a1a1e}
+.kb::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#26262c 0 30px,transparent 30px 34px);opacity:.9;
+  -webkit-mask:repeating-linear-gradient(180deg,#000 0 29px,transparent 29px 33.4px);mask:repeating-linear-gradient(180deg,#000 0 29px,transparent 29px 33.4px)}
+.pad{position:absolute;left:200px;top:256px;width:240px;height:150px;border-radius:10px;background:linear-gradient(180deg,#34343a,#2f2f35);box-shadow:inset 0 0 0 1px rgba(255,255,255,.06)}
+.lid{position:absolute;left:-320px;top:-420px;width:640px;height:420px;border-radius:16px 16px 4px 4px;backface-visibility:hidden}
+.front{transform:translateZ(3px);background:#08080a;padding:16px 20px 29px;box-shadow:inset 0 0 0 2px #2c2c31}
+.front::after{content:"";position:absolute;left:316px;top:6px;width:6px;height:6px;border-radius:50%;background:#1c1c22}
+.back{transform:translateZ(-3px) rotateY(180deg);background:linear-gradient(170deg,#4a4a52,#2d2d33 60%,#25252a)}
+.back::after{content:"";position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#6b6b74,#3a3a41)}
+.edge{position:absolute;background:#3a3a41}
+#gl{display:block;width:600px;height:375px;border-radius:2px;background:#111;touch-action:pan-y;cursor:crosshair}
+.live #gl{touch-action:none}
+.cap{position:absolute;left:max(5vw,20px);bottom:12vh;max-width:min(520px,88vw);pointer-events:none;transition:opacity .2s linear}
+.cap h1,.cap h2{font:800 clamp(34px,6vw,64px)/1.02 Syne,sans-serif;margin:0 0 12px;text-wrap:balance;letter-spacing:-.01em}
+.cap p{margin:0;color:var(--mute);font-size:17px;max-width:40ch}
+.cue{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);color:var(--mute);font-size:14px;display:flex;flex-direction:column;align-items:center;gap:6px;transition:opacity .3s}
+.cue i{width:1px;height:34px;background:linear-gradient(var(--coral),transparent);animation:drip 1.6s ease-in-out infinite}
+@keyframes drip{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+#panel{position:absolute;right:max(3vw,20px);top:50%;width:380px;max-height:90vh;overflow:auto;padding:26px 26px 22px;border-radius:18px;background:var(--panel);
+  -webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:0 30px 80px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.06);
+  opacity:0;transform:translate(30px,-50%);pointer-events:none;transition:opacity .45s ease,transform .45s ease}
+.live #panel{opacity:1;transform:translate(0,-50%);pointer-events:auto}
+#panel h3{font:700 22px/1.1 Syne,sans-serif;margin:0 0 4px}
+#panel .sub{color:var(--mute);font-size:14px;margin:0 0 18px}
+.row{display:grid;grid-template-columns:118px minmax(0,1fr) 58px;align-items:center;gap:12px;min-height:40px}
+.row label{font-weight:500;font-size:15px}
+.row output{text-align:right;font-variant-numeric:tabular-nums;color:var(--cream);font-size:15px;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:28px;background:transparent;cursor:pointer;--v:50%}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--cream),var(--coral) var(--v),#4a4044 var(--v))}
+input[type=range]::-moz-range-track{height:8px;border-radius:8px;background:linear-gradient(90deg,var(--cream),var(--coral) var(--v),#4a4044 var(--v))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;margin-top:-5px;border-radius:50%;background:var(--coral);box-shadow:0 0 0 3px rgba(255,90,60,.25)}
+input[type=range]::-moz-range-thumb{width:18px;height:18px;border:0;border-radius:50%;background:var(--coral)}
+input[type=range]:focus-visible{outline:2px solid var(--cream);outline-offset:4px;border-radius:6px}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.btn{font:600 15px "Inter Tight",sans-serif;color:var(--ink);background:transparent;border:2px solid var(--ink);border-radius:4px;min-height:44px;padding:0 16px;cursor:pointer}
+.btn.ghost{border-color:#5a4e52;color:#d9cfcb;font-weight:500}
+.btn:hover{background:var(--ink);color:#120c0e}.btn:focus-visible{outline:2px solid var(--coral);outline-offset:3px}
+.btn input{display:none}
+.note{font-size:13px;color:var(--mute);margin:14px 0 0}
+@media (max-width:760px){
+  #panel{left:12px;right:12px;width:auto;top:auto;bottom:12px;max-height:46vh;padding:18px;transform:translateY(30px)}
+  .live #panel{transform:none}
+  .row{grid-template-columns:96px minmax(0,1fr) 50px;gap:8px}
+  .cap{bottom:16vh}
+}
+@media (prefers-reduced-motion:reduce){.cue i{animation:none}#panel{transition:none}}
+</style>
+</head>
+<body>
+<div id="track">
+  <div id="stage">
+    <div id="world">
+      <div class="f table" style="width:3400px;height:2400px;margin:-1200px 0 0 -1700px;transform:rotateX(90deg)"></div>
+      <div class="f glow" style="width:2000px;height:1500px;margin:-750px 0 0 -1000px;transform:translateY(-.5px) rotateX(90deg)"></div>
+      <div class="f shadow" style="width:880px;height:640px;margin:-320px 0 0 -440px;transform:translate3d(0,-1px,-20px) rotateX(90deg)"></div>
+      <div class="f paper" style="width:300px;height:400px;margin:-200px 0 0 -150px;transform:translate3d(560px,-1.5px,40px) rotateX(90deg) rotateZ(-9deg)"></div>
+      <div class="f pen" style="width:250px;height:10px;margin:-5px 0 0 -125px;transform:translate3d(560px,-6px,280px) rotateX(90deg) rotateZ(14deg)"></div>
+      <div class="g" id="base"></div>
+      <div class="g" id="hinge">
+        <div class="lid back"></div>
+        <div class="edge" style="left:-320px;top:-423px;width:640px;height:6px;transform:rotateX(90deg)"></div>
+        <div class="edge" style="left:-323px;top:-420px;width:6px;height:420px;transform:rotateY(90deg)"></div>
+        <div class="edge" style="left:317px;top:-420px;width:6px;height:420px;transform:rotateY(90deg)"></div>
+        <div class="lid front"><canvas id="gl" width="1200" height="750" aria-label="Liquid reveal: hover to dig through the top layer"></canvas></div>
+      </div>
+    </div>
+
+    <div class="cap" data-a="0" data-b=".16"><h1>Pull up a chair.</h1><p>Scroll, and the camera walks around the desk to the laptop.</p></div>
+    <div class="cap" data-a=".3" data-b=".55"><h2>The lid opens as you get close.</h2><p>Something is already moving on the screen.</p></div>
+    <div class="cap" id="hint" data-a=".84" data-b="2" style="top:4vh;bottom:auto"><p style="color:var(--ink)">Hover the screen to melt through. Tune the liquid on the right.</p></div>
+    <div class="cue" id="cue"><span>Scroll</span><i></i></div>
+
+    <aside id="panel" aria-label="Liquid settings">
+      <h3>Tune the liquid</h3>
+      <p class="sub">Every change shows live on the screen.</p>
+      <div id="rows"></div>
+      <div class="btns">
+        <button class="btn" id="swap" type="button">Swap layers</button>
+        <label class="btn ghost" style="display:inline-flex;align-items:center">Top image<input type="file" accept="image/*" id="upA"></label>
+        <label class="btn ghost" style="display:inline-flex;align-items:center">Bottom image<input type="file" accept="image/*" id="upB"></label>
+        <button class="btn ghost" id="reset" type="button">Reset</button>
+        <button class="btn ghost" id="copy" type="button">Copy settings</button>
+      </div>
+      <p class="note" id="note">Upload your own top and bottom images to replace the sample layers.</p>
+    </aside>
+  </div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const stage=$('#stage'),world=$('#world'),hinge=$('#hinge'),base=$('#base'),cv=$('#gl'),track=$('#track');
+const PERS=1100,BH=14,LIDF=12,SC=216;
+const rm=matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- build laptop base ----------
+const face=(cls,w,h,tf,html='')=>{const d=document.createElement('div');d.className='f '+cls;d.style.cssText=`width:${w}px;height:${h}px;margin:${-h/2}px 0 0 ${-w/2}px;transform:${tf}`;d.innerHTML=html;base.appendChild(d)};
+face('top',640,440,`translateY(${-BH}px) rotateX(90deg)`,'<div class="kb"></div><div class="pad"></div>');
+face('alu',640,BH,`translate3d(0,${-BH/2}px,220px)`);
+face('alu',640,BH,`translate3d(0,${-BH/2}px,-220px) rotateY(180deg)`);
+face('alu',440,BH,`translate3d(-320px,${-BH/2}px,0) rotateY(-90deg)`);
+face('alu',440,BH,`translate3d(320px,${-BH/2}px,0) rotateY(90deg)`);
+
+// ---------- settings ----------
+const DEF={hole:110,trail:3,close:1,goo:60,rough:70,smooth:55,glass:80};
+const SPEC=[['hole','Hole size',20,300,1,v=>v+'px'],['trail','Trail density',1,10,1,v=>v],['close','Close speed',.2,3,.1,v=>(+v).toFixed(1)+'x'],
+ ['goo','Gooeyness',0,100,1,v=>v+'%'],['rough','Roughness',0,100,1,v=>v+'%'],['smooth','Edge smoothness',0,100,1,v=>v+'%'],['glass','Liquid glass',0,100,1,v=>v+'%']];
+let S={...DEF};try{Object.assign(S,JSON.parse(localStorage.getItem('liquid-laptop')||'{}'))}catch(e){}
+$('#rows').innerHTML=SPEC.map(([k,l,a,b,st])=>`<div class="row"><label for="s-${k}">${l}</label><input type="range" id="s-${k}" min="${a}" max="${b}" step="${st}"><output id="o-${k}"></output></div>`).join('');
+const sync=()=>{for(const [k,,a,b,,fmt] of SPEC){const i=$('#s-'+k);i.value=S[k];i.style.setProperty('--v',((S[k]-a)/(b-a)*100)+'%');$('#o-'+k).textContent=fmt(S[k])}
+  try{localStorage.setItem('liquid-laptop',JSON.stringify(S))}catch(e){}};
+for(const [k] of SPEC)$('#s-'+k).addEventListener('input',e=>{S[k]=+e.target.value;sync()});
+sync();
+$('#reset').onclick=()=>{S={...DEF};sync()};
+$('#copy').onclick=async()=>{const t=JSON.stringify(S,null,2);try{await navigator.clipboard.writeText(t);$('#note').textContent='Settings copied to clipboard.'}catch(e){$('#note').textContent=t}};
+
+// ---------- layer images (1200x750) ----------
+const mk=()=>{const c=document.createElement('canvas');c.width=1200;c.height=750;return c};
+const LA=mk(),LB=mk();
+function drawA(){const x=LA.getContext('2d');x.fillStyle='#f1eee8';x.fillRect(0,0,1200,750);
+  x.fillStyle='#ff5a3c';x.beginPath();x.arc(860,300,230,0,7);x.fill();
+  x.fillStyle='#16110f';for(let j=0;j<26;j++)for(let i=0;i<44;i++){const r=Math.max(0,(i/44)*3.4-(j/26)*1.2);if(r>.2){x.beginPath();x.arc(14+i*27.5,14+j*28.5,r,0,7);x.fill()}}
+  x.fillStyle='#16110f';x.font='800 230px Syne, sans-serif';x.textBaseline='alphabetic';x.fillText('surface',48,640);
+  x.font='500 30px "Inter Tight", sans-serif';x.fillText('Layer one. Hover to dig through.',56,108);
+  x.fillRect(56,128,90,4)}
+function drawB(){const x=LB.getContext('2d');const g=x.createLinearGradient(0,0,1200,750);g.addColorStop(0,'#1a0610');g.addColorStop(1,'#07040a');x.fillStyle=g;x.fillRect(0,0,1200,750);
+  for(const [cx,cy,r,c] of [[300,250,520,'rgba(255,60,90,.55)'],[950,600,460,'rgba(255,120,40,.45)'],[700,120,300,'rgba(150,60,255,.35)']]){const q=x.createRadialGradient(cx,cy,0,cx,cy,r);q.addColorStop(0,c);q.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=q;x.fillRect(0,0,1200,750)}
+  x.strokeStyle='rgba(255,230,220,.22)';x.lineWidth=1.5;for(let r=40;r<900;r+=38){x.beginPath();x.arc(860,300,r,0,7);x.stroke()}
+  x.strokeStyle='rgba(255,255,255,.06)';x.lineWidth=1;for(let i=0;i<1200;i+=60){x.beginPath();x.moveTo(i,0);x.lineTo(i,750);x.stroke()}for(let j=0;j<750;j+=60){x.beginPath();x.moveTo(0,j);x.lineTo(1200,j);x.stroke()}
+  x.font='800 230px Syne, sans-serif';x.lineWidth=3;x.strokeStyle='#ff8a6e';x.strokeText('beneath',44,640);
+  x.fillStyle='#ffd9cc';x.font='500 30px "Inter Tight", sans-serif';x.fillText('Layer two. You found it.',56,108)}
+drawA();drawB();
+const cover=(img,c)=>{const x=c.getContext('2d'),s=Math.max(1200/img.width,750/img.height),w=img.width*s,h=img.height*s;x.clearRect(0,0,1200,750);x.drawImage(img,(1200-w)/2,(750-h)/2,w,h)};
+
+// ---------- WebGL ----------
+const gl=cv.getContext('webgl',{antialias:false,premultipliedAlpha:false});
+const MAXP=40;let up=()=>{},render=()=>{};
+if(gl){
+ const vs=`attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`;
+ const fs=`precision highp float;
+ uniform sampler2D uA,uB;uniform vec2 uR;uniform vec4 uP[${MAXP}];uniform int uN;uniform float uGoo,uRough,uSmooth,uGlass,uT;
+ float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+ float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+1.),f.x),f.y);}
+ float Fs(vec2 p){float k=mix(6.,1.7,uGoo),f=0.;
+  for(int i=0;i<${MAXP};i++){if(i>=uN)break;vec4 q=uP[i];float r=q.z*q.w;if(r<.5)continue;float d=max(length(p-q.xy),1.);f+=min(pow(r/d,k),60.);}
+  return f;}
+ float F(vec2 p,float f){float n=n2(p/44.+uT*.35)*.7+n2(p/21.-uT*.45)*.3;return f*(1.+uRough*1.1*(n-.5));}
+ void main(){vec2 p=vec2(gl_FragCoord.x,uR.y-gl_FragCoord.y);vec2 uv=p/uR;
+  vec3 A=texture2D(uA,uv).rgb;float fs=Fs(p);float f0=F(p,fs);float w=mix(.03,.6,uSmooth);float m=smoothstep(1.-w,1.+w,f0);
+  vec2 nr=vec2(0.);float g=0.;
+  if(uGlass>.01&&f0>.25&&f0<8.){vec2 gr=vec2(Fs(p+vec2(4.,0.))-fs,Fs(p+vec2(0.,4.))-fs);float L=length(gr);if(L>1e-6)nr=gr/L;g=1.-smoothstep(1.,3.,f0);}
+  vec2 o=nr*uGlass*30.*g;
+  vec3 B=vec3(texture2D(uB,(p+o*1.18)/uR).r,texture2D(uB,(p+o)/uR).g,texture2D(uB,(p+o*.82)/uR).b);
+  float spec=pow(max(dot(-nr,normalize(vec2(-.55,-.85))),0.),5.)*g*uGlass*.8;
+  float rim=(1.-clamp(abs(f0-1.)/(.12+w*.5),0.,1.))*uGlass*.3;
+  B=mix(B,B*vec3(.92,.96,1.06),g*uGlass*.6)+spec+rim*.5;
+  A*=1.-.25*uGlass*smoothstep(.35,1.,f0)*(1.-m);
+  gl_FragColor=vec4(mix(A,B,m),1.);}`;
+ const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,s);gl.compileShader(o);if(!gl.getShaderParameter(o,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(o));return o};
+ const pr=gl.createProgram();gl.attachShader(pr,sh(gl.VERTEX_SHADER,vs));gl.attachShader(pr,sh(gl.FRAGMENT_SHADER,fs));gl.linkProgram(pr);gl.useProgram(pr);
+ const bf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,bf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ const al=gl.getAttribLocation(pr,'a');gl.enableVertexAttribArray(al);gl.vertexAttribPointer(al,2,gl.FLOAT,false,0,0);
+ const U={};for(const n of['uA','uB','uR','uP','uN','uGoo','uRough','uSmooth','uGlass','uT'])U[n]=gl.getUniformLocation(pr,n);
+ const tex=[0,1].map(i=>{const t=gl.createTexture();gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,t);
+   for(const [k,v] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v);return t});
+ let swapped=false;
+ up=()=>{const src=swapped?[LB,LA]:[LA,LB];src.forEach((c,i)=>{gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(gl.TEXTURE_2D,tex[i]);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c)})};
+ $('#swap').onclick=()=>{swapped=!swapped;up()};
+ gl.uniform1i(U.uA,0);gl.uniform1i(U.uB,1);gl.uniform2f(U.uR,1200,750);gl.viewport(0,0,1200,750);
+ const arr=new Float32Array(MAXP*4);
+ render=(pts,t)=>{arr.fill(0);pts.forEach((q,i)=>{arr.set([q.x,q.y,q.r,q.w],i*4)});
+  gl.uniform4fv(U.uP,arr);gl.uniform1i(U.uN,pts.length);gl.uniform1f(U.uGoo,S.goo/100);gl.uniform1f(U.uRough,S.rough/100);
+  gl.uniform1f(U.uSmooth,S.smooth/100);gl.uniform1f(U.uGlass,S.glass/100);gl.uniform1f(U.uT,t);gl.drawArrays(gl.TRIANGLES,0,3)};
+ up();
+}else{cv.replaceWith(LA);LA.style.cssText='width:600px;height:375px;display:block'}
+document.fonts&&document.fonts.ready.then(()=>{drawA();drawB();up()});
+const load=(inp,c)=>inp.addEventListener('change',()=>{const f=inp.files[0];if(!f)return;const im=new Image();im.onload=()=>{cover(im,c);up();URL.revokeObjectURL(im.src)};im.src=URL.createObjectURL(f)});
+load($('#upA'),LA);load($('#upB'),LB);
+
+// ---------- trail points ----------
+let pts=[],last=null,hover=false,lastMove=0,head=null;
+const K=2; // css px -> buffer px
+function feed(x,y){const r=S.hole/2*K,gap=Math.max(4,r*1.3/S.trail);
+  if(last){let dx=x-last.x,dy=y-last.y,d=Math.hypot(dx,dy);if(d<gap){head={x,y};return}
+    const n=Math.min(12,Math.floor(d/gap));for(let i=1;i<=n;i++)pts.push({x:last.x+dx*i/n,y:last.y+dy*i/n,life:1})}
+  else pts.push({x,y,life:1});
+  last={x,y};head={x,y};if(pts.length>MAXP-1)pts=pts.slice(-(MAXP-1))}
+cv.addEventListener('pointermove',e=>{hover=true;lastMove=performance.now();feed(e.offsetX*K,e.offsetY*K)});
+cv.addEventListener('pointerleave',()=>{hover=false;head=null;last=null});
+
+// ---------- camera keys ----------
+const KEYS={rx:[-30,-26,-16,-12],ry:[-74,-46,-16,0],lid:[-86,-48,-4,LIDF]};
+const cr=(a,b,c,d,t)=>.5*(2*b+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t);
+const samp=(arr,u)=>{const n=arr.length-1,x=Math.min(u,.9999)*n,i=Math.floor(x),t=x-i;return cr(arr[Math.max(i-1,0)],arr[i],arr[i+1],arr[Math.min(i+2,n)],t)};
+const Ty=-BH-SC*Math.cos(LIDF*Math.PI/180),Tz=-220-SC*Math.sin(LIDF*Math.PI/180);
+let cur=0,tgt=0,live=false;
+const prog=()=>{const r=track.getBoundingClientRect(),m=r.height-innerHeight;return m>0?Math.min(1,Math.max(0,-r.top/m)):0};
+addEventListener('scroll',()=>{tgt=prog()},{passive:true});tgt=cur=prog();
+const caps=[...document.querySelectorAll('.cap')];
+
+function camera(p){const vw=innerWidth,vh=innerHeight,mob=vw<=760,fit=Math.min(1,vw/1000,vh/760);
+  const sF=mob?Math.min(vw*.94/640,vh*.46/420):Math.min((vw-460)*.86/640,vh*.8/420,2.2);
+  const XF=mob?0:-(380+Math.max(.03*vw,20)+20)/2,YF=mob?-vh*.2:0;
+  const u=Math.min(p/.82,1),sc=[.5*fit,.62*fit,.85*Math.max(fit,.7)*Math.min(1,sF),sF];
+  const s=samp(sc,u),z=PERS*(1-1/Math.max(s,.05));
+  const tx=samp([0,30*fit,XF*.5,XF],u)/s,ty=samp([70*fit,40*fit,YF*.5,YF],u)/s;
+  world.style.transform=`translate3d(${tx}px,${ty}px,${z}px) rotateX(${samp(KEYS.rx,u)}deg) rotateY(${samp(KEYS.ry,u)}deg) translate3d(0,${-Ty}px,${-Tz}px)`;
+  hinge.style.transform=`translate3d(0,${-BH}px,-220px) rotateX(${samp(KEYS.lid,u)}deg)`;
+  const L=p>.82;if(L!==live){live=L;stage.classList.toggle('live',L)}
+  for(const c of caps){const a=+c.dataset.a,b=+c.dataset.b,o=Math.min(1,(p-a)/.05+ (a===0?1:0),(b-p)/.05);c.style.opacity=Math.max(0,o)}
+  $('#cue').style.opacity=p<.04?1:0}
+
+// ---------- loop ----------
+let prev=performance.now();
+function frame(now){const dt=Math.min(.05,(now-prev)/1000);prev=now;
+  cur+=rm?(tgt-cur):(tgt-cur)*Math.min(1,dt*7);if(Math.abs(tgt-cur)<1e-4)cur=tgt;camera(cur);
+  if(!hover&&now-lastMove>1600){const t=now/1000;feed(600+430*Math.sin(t*.9),375+240*Math.sin(t*1.4+1))}
+  const dec=dt*.9*S.close;for(const q of pts)q.life-=dec;pts=pts.filter(q=>q.life>0);
+  const r=S.hole/2*K,list=pts.map(q=>({x:q.x,y:q.y,r,w:1-Math.pow(1-q.life,3)}));
+  if(head&&(hover||now-lastMove>1600))list.push({x:head.x,y:head.y,r,w:1});
+  render(list,now/1000);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+addEventListener('resize',()=>{tgt=prog()});
+}
+</script>
+</body>
